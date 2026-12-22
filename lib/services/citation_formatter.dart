@@ -20,6 +20,10 @@ class CitationFormatter {
         "}";
   }
 
+  static String bibtexAll(Iterable<Paper> papers) {
+    return papers.map(bibtex).join("\n\n");
+  }
+
   static String apa(Paper paper) {
     final year = _yearFromDate(paper.publishedAt);
     final yearText = year.isEmpty ? "n.d." : year;
