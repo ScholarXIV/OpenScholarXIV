@@ -3,6 +3,18 @@ import 'package:arxiv/services/citation_formatter.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  test('CitationFormatter joins several papers into one BibTeX list', () {
+    Paper paper(String id) =>
+        Paper(id, 'Title $id', '', '2024-01-01', 'Ada Lovelace');
+    final papers = [paper('2401.00001v1'), paper('2401.00002v1')];
+
+    expect(
+      CitationFormatter.bibtexAll(papers),
+      '${CitationFormatter.bibtex(papers[0])}\n\n${CitationFormatter.bibtex(papers[1])}',
+    );
+    expect(CitationFormatter.bibtexAll([]), isEmpty);
+  });
+
   test('CitationFormatter builds BibTeX, APA, and abstract links', () {
     final paper = Paper(
       '1234.56789v2',

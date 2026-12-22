@@ -3,7 +3,9 @@ import 'package:arxiv/components/each_paper_card.dart';
 import 'package:arxiv/components/loading_indicator.dart';
 import 'package:arxiv/models/paper.dart';
 import 'package:arxiv/pages/paper_detail_page.dart';
+import 'package:arxiv/services/citation_formatter.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:hive/hive.dart';
 import 'package:liquid_pull_to_refresh/liquid_pull_to_refresh.dart';
 
@@ -47,6 +49,42 @@ class _BookmarksPageState extends State<BookmarksPage> {
     setState(() {});
   }
 
+  Future<void> confirmClearBookmarks() async {
+    final shouldClear = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text("Delete all bookmarks?"),
+        content: const Text("This will permanently delete all your bookmarks."),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text("Cancel"),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text("Delete"),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldClear != true || !mounted) return;
+    clearBookmarks();
+  }
+
+  Future<void> copyAllAsBibtex() async {
+    final papers = bookmarks.cast<Paper>();
+    await Clipboard.setData(
+      ClipboardData(text: CitationFormatter.bibtexAll(papers)),
+    );
+    if (!mounted) return;
+
+    final label = papers.length == 1 ? "citation" : "citations";
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text("${papers.length} BibTeX $label copied")),
+    );
+  }
+
   Future<void> openPaperDetails(Paper paper) async {
     await Navigator.push(
       context,
@@ -81,9 +119,13 @@ class _BookmarksPageState extends State<BookmarksPage> {
         title: const Text("Bookmarks"),
         actions: [
           IconButton(
-            onPressed: () {
-              clearBookmarks();
-            },
+            onPressed: bookmarks.isEmpty ? null : copyAllAsBibtex,
+            tooltip: "Copy all as BibTeX",
+            icon: const Icon(Icons.format_quote_outlined),
+          ),
+          IconButton(
+            onPressed: bookmarks.isEmpty ? null : confirmClearBookmarks,
+            tooltip: "Delete all bookmarks",
             icon: const Icon(Icons.delete_forever_outlined),
           ),
         ],
